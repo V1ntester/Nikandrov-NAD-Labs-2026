@@ -56,7 +56,6 @@ class SmrService:
     ) -> Smr:
         smr = Smr(
             name = payload.name,
-            manufacturer = payload.manufacturer,
             image_url = image_url,
             video_url = video_url,
             status = "draft",

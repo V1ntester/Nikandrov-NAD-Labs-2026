@@ -20,7 +20,6 @@
 - **smrs:**
 id,
 name,
-manufacturer,
 image_url,
 video_url,
 description,

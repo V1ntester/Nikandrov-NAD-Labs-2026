@@ -9,11 +9,10 @@ class Smr(Base):
     id = Column(Integer, primary_key=True, index=True)
 
     name = Column(String(100), nullable=False)
-    manufacturer = Column(String(100), nullable=False)
     image_url = Column(String(1000), nullable=True)
     video_url = Column(String(1000), nullable=True)
 
-    description = Column(String(500), default="Малый модульный реактор")
+    description = Column(String(500), nullable=True)
     thermal_power = Column(Integer, default="100")
     electrical_power = Column(Integer, nullable=True)
 

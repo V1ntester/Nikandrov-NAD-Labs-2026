@@ -34,11 +34,6 @@
                                    value="{{ smr.name if smr else '' }}">
                         </div>
 
-                        <div class="manufacturer-field field">
-                            <span>Производитель</span>
-                            <input type="text" name="manufacturer" required
-                                   value="{{ smr.manufacturer if smr else '' }}">
-                        </div>
                     </div>
 
                     <div class="media-section field-section">
@@ -78,7 +73,7 @@
                     <div class="description-section field-section">
                         <h3>Описание</h3>
                         <div class="description-field field">
-                            <input type="text" name="description"
+                            <input type="text" name="description" required maxlength="500"
                                    value="{{ smr.description or '' }}">
                         </div>
                     </div>

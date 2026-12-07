@@ -1,5 +1,9 @@
 from datetime import datetime
-from pydantic import BaseModel, Field, ConfigDict
+from typing import Annotated
+from pydantic import BaseModel, Field, ConfigDict, StringConstraints
+
+
+SmrDescription = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
 class SmrBase(BaseModel):
@@ -8,13 +12,12 @@ class SmrBase(BaseModel):
 
 class SmrCreate(SmrBase):
     name: str = Field(..., max_length=100)
-    manufacturer: str = Field(..., max_length=100)
     image_url: str | None = Field(None, max_length=1000)
     video_url: str | None = Field(None, max_length=1000)
 
 
 class SmrPublish(SmrBase):
-    description: str = Field(..., max_length=500)
+    description: SmrDescription
     thermal_power: int = Field(...)
     electrical_power: int = Field(...)
 
@@ -24,7 +27,6 @@ class SmrOut(SmrBase):
 
     id: int
     name: str
-    manufacturer: str
     image_url: str | None
     video_url: str | None
     description: str | None

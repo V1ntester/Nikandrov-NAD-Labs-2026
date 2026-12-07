@@ -88,7 +88,6 @@ async def get_adding(request: Request, db: AsyncSession = Depends(get_db)):
 @web_router.post("/adding", include_in_schema=False)
 async def post_adding(
     name: str = Form(...),
-    manufacturer: str = Form(...),
     image_url: str = Form(""),
     video_url: str = Form(""),
     db: AsyncSession = Depends(get_db),
@@ -98,7 +97,6 @@ async def post_adding(
     if smr is None:
         smr = Smr(
             name=name,
-            manufacturer=manufacturer,
             image_url=image_url or None,
             video_url=video_url or None,
             status="draft",
@@ -107,7 +105,6 @@ async def post_adding(
         db.add(smr)
     else:
         smr.name = name
-        smr.manufacturer = manufacturer
         smr.image_url = image_url or None
         smr.video_url = video_url or None
 
@@ -119,7 +116,7 @@ async def post_adding(
 
 @web_router.post("/adding/publish", include_in_schema=False)
 async def post_publish(
-    description: str = Form(""),
+    description: str = Form(..., min_length=1, max_length=500, pattern=r"\S"),
     thermal_power: int | None = Form(None),
     electrical_power: int | None = Form(None),
     db: AsyncSession = Depends(get_db),
@@ -128,7 +125,7 @@ async def post_publish(
     if smr is None:
         raise HTTPException(status_code=404, detail="Draft not found")
 
-    smr.description = description
+    smr.description = description.strip()
     smr.thermal_power = thermal_power
     smr.electrical_power = electrical_power
     smr.status = "formed"

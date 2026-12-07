@@ -432,15 +432,10 @@ input:focus {
     width: 100%;
 }
 
-.product-card > .description > .manufacturer {
-    font-size: 20px;
-    font-weight: 500;
-}
 
 .product-card > .description > .name {
-    font-size: 16px;
-    font-weight: 400;
-    margin-top: -4px;
+    font-size: 20px;
+    font-weight: 500;
 }
 
 .product-card > .description > .likes {

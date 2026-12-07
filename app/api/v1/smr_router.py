@@ -97,7 +97,6 @@ async def create_smr(
     service: SmrServiceDep,
     current_user: CurrentUser,
     name: str = Form(...),
-    manufacturer: str = Form(...),
     image: UploadFile | None = File(None),
     video: UploadFile | None = File(None),
 ):
@@ -116,10 +115,7 @@ async def create_smr(
             "smrs/videos",
         )
 
-    smr = SmrCreate(
-        name=name,
-        manufacturer=manufacturer,
-    )
+    smr = SmrCreate(name=name)
 
     smr = await service.create(smr, current_user.id, image_url, video_url)
     return _to_item(smr, current_user.id)
