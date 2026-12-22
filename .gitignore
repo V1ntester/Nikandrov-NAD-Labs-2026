@@ -182,6 +182,7 @@ pyrightconfig.json
 [Ll]ib64
 [Ll]ocal
 [Ss]cripts
+!/app/scripts/
 pyvenv.cfg
 pip-selfcheck.json
 

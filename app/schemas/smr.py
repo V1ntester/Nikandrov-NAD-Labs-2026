@@ -54,6 +54,15 @@ class SmrListItem(SmrOut):
 
 class SmrListResponse(BaseModel):
     smrs: list[SmrListItem]
+    total: int
+    page: int
+    limit: int
+
+
+class SmrFeedResponse(BaseModel):
+    smr: SmrListItem | None
+    position: int
+    batch_size: int
 
 
 class SmrLike(BaseModel):

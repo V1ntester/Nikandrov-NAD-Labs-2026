@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Index, text
 from sqlalchemy.sql import func
 from db.base import Base
 from models.user import User
@@ -21,3 +21,8 @@ class Smr(Base):
     formed_at = Column(DateTime(timezone=True), nullable=True)
     
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+    __table_args__ = (
+        Index("ix_smrs_formed_thermal_power_id", "thermal_power", "id",
+              postgresql_where=text("status = 'formed'")),
+    )

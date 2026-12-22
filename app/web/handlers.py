@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from db.session import get_db
 from models.smr import Smr
 from models.like import Like
+from repositories.smr_repo import SmrRepository
 
 
 web_router = APIRouter()
@@ -24,32 +25,22 @@ async def get_catalog(
     thermal_power_min: int = Query(0, ge=0, description="Мин. тепловая мощность"),
     thermal_power_max: int = Query(500, ge=0, description="Макс. тепловая мощность"),
     db: AsyncSession = Depends(get_db),
+    page: int = Query(1, ge=1, le=1_000_000_000),
 ):
 
-    stmt = (
-        select(Smr)
-        .where(Smr.status == "formed")
-        .where(Smr.thermal_power >= thermal_power_min)
-        .where(Smr.thermal_power <= thermal_power_max)
+    limit = 10
+    smrs, total = await SmrRepository(db).get_formed_with_filters(
+        thermal_power_min, thermal_power_max, limit=limit, offset=(page - 1) * limit,
     )
-    result = await db.execute(stmt)
-    smrs = result.scalars().all()
-
-    smr_ids = [r.id for r in smrs]
-    likes_map = {}
-    if smr_ids:
-        likes_stmt = (
-            select(Like.smr_id, func.count(Like.user_id))
-            .where(Like.smr_id.in_(smr_ids))
-            .group_by(Like.smr_id)
-        )
-        likes_map = dict((await db.execute(likes_stmt)).all())
+    likes_map = {smr.id: smr.likes_count for smr in smrs}
 
     return templates.TemplateResponse(
         request=request,
         name="smrs-grid.html",
         context={
             "smrs": smrs,
+            "page": page,
+            "total_pages": (total + limit - 1) // limit,
             "likes_map": likes_map,
             "default_image": DEFAULT_IMAGE,
             "filter_limits": {"min": thermal_power_min, "max": thermal_power_max},
@@ -143,28 +134,13 @@ async def get_smr_detail(
     next: bool | None = None,
     db: AsyncSession = Depends(get_db),
 ):
-    stmt = (
-        select(Smr.id)
-        .where(Smr.status == "formed")
-        .order_by(Smr.id)
-    )
-
-    result = await db.execute(stmt)
-    published_ids = result.scalars().all()
-
-    if next and published_ids:
-        current_index = None
-        for i, rid in enumerate(published_ids):
-            if rid == smr_id:
-                current_index = i
-                break
-
-        if current_index is not None and current_index + 1 < len(published_ids):
-            next_id = published_ids[current_index + 1]
-        else:
-            next_id = published_ids[0]
-
-        return RedirectResponse(url=f"/smr/{next_id}", status_code=303)
+    if next:
+        published_id = await db.scalar(
+            select(Smr.id).where(Smr.id == smr_id, Smr.status == "formed")
+        )
+        next_smr = await SmrRepository(db).get_next_by_id(published_id or 0)
+        if next_smr is not None:
+            return RedirectResponse(url=f"/smr/{next_smr.id}", status_code=303)
 
     stmt = (
         select(Smr, func.count(Like.user_id).label("likes_count")).outerjoin(Like, Like.smr_id == Smr.id)

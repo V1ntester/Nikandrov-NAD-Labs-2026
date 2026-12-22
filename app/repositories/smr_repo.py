@@ -1,4 +1,4 @@
-from sqlalchemy import select, func, exists, or_
+from sqlalchemy import select, func, exists, or_, literal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.smr import Smr
@@ -53,7 +53,9 @@ class SmrRepository:
         filter_min: int | None,
         filter_max: int | None,
         user_id: int | None = None,
-    ) -> list[Smr]:
+        limit: int = 10,
+        offset: int = 0,
+    ) -> tuple[list[Smr], int]:
         likes_count = self._likes_count_subquery().label("likes_count")
         is_liked_expr = self._is_liked_subquery(user_id)
 
@@ -61,12 +63,15 @@ class SmrRepository:
         if is_liked_expr is not None:
             stmt = stmt.add_columns(is_liked_expr.label("is_liked"))
 
-        stmt = stmt.where(Smr.status == "formed")
+        filters = [Smr.status == literal("formed", literal_execute=True)]
         if filter_min is not None:
-            stmt = stmt.where(Smr.thermal_power >= filter_min)
+            filters.append(Smr.thermal_power >= filter_min)
         if filter_max is not None:
-            stmt = stmt.where(Smr.thermal_power <= filter_max)
+            filters.append(Smr.thermal_power <= filter_max)
 
+        stmt = stmt.where(*filters)
+        total = await self.db.scalar(select(func.count()).select_from(Smr).where(*filters))
+        stmt = stmt.order_by(Smr.thermal_power, Smr.id).limit(limit).offset(offset)
         result = await self.db.execute(stmt)
         rows = result.all()
 
@@ -76,7 +81,14 @@ class SmrRepository:
             smr.likes_count = row[1] or 0
             smr.is_liked = bool(row[2]) if user_id is not None else False
             out.append(smr)
-        return out
+        return out, total or 0
+
+    async def get_random_ids(self, limit: int, exclude: list[int]) -> list[int]:
+        stmt = select(Smr.id).where(Smr.status == "formed")
+        if exclude:
+            stmt = stmt.where(Smr.id.not_in(exclude))
+        result = await self.db.scalars(stmt.order_by(func.random()).limit(limit))
+        return list(result)
 
     async def get_by_id(
         self,
@@ -115,15 +127,12 @@ class SmrRepository:
         stmt = select(Smr, likes_count)
         if is_liked_expr is not None:
             stmt = stmt.add_columns(is_liked_expr.label("is_liked"))
-        stmt = (
-            stmt
-            .where(Smr.status == "formed")
-            .order_by(Smr.id <= smr_id, Smr.id)
-            .limit(1)
-        )
-
-        result = await self.db.execute(stmt)
+        stmt = stmt.where(Smr.status == "formed").order_by(Smr.id).limit(1)
+        result = await self.db.execute(stmt.where(Smr.id > smr_id))
         row = result.one_or_none()
+        if row is None:
+            result = await self.db.execute(stmt)
+            row = result.one_or_none()
         if row is None:
             return None
 

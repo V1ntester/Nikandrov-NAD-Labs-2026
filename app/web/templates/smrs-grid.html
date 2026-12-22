@@ -79,6 +79,15 @@
                             </form>
                         </div>
                         {% endfor %}
+                        <nav aria-label="Страницы каталога">
+                            {% if page > 1 %}
+                            <a href="/?thermal_power_min={{ filter_limits.min }}&amp;thermal_power_max={{ filter_limits.max }}&amp;page={{ page - 1 }}">Назад</a>
+                            {% endif %}
+                            <span>Страница {{ page }} из {{ total_pages }}</span>
+                            {% if page < total_pages %}
+                            <a href="/?thermal_power_min={{ filter_limits.min }}&amp;thermal_power_max={{ filter_limits.max }}&amp;page={{ page + 1 }}">Далее</a>
+                            {% endif %}
+                        </nav>
 
                     </div>
                 </div>

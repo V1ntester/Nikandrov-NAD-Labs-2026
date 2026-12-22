@@ -22,9 +22,11 @@ class SmrService:
         filter_min: int | None = None,
         filter_max: int | None = None,
         user_id: int | None = None,
-    ) -> list[Smr]:
+        limit: int = 10,
+        offset: int = 0,
+    ) -> tuple[list[Smr], int]:
         return await self.smr_repo.get_formed_with_filters(
-            filter_min, filter_max, user_id
+            filter_min, filter_max, user_id, limit, offset
         )
 
     async def get_by_id(
